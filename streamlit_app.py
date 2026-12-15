@@ -11,6 +11,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 import types
 from collections import Counter
@@ -142,7 +143,15 @@ def load_index(path):
             store[key] = rag.PdfIndex(path, progress=lambda message: line.write(message))
             status.update(label=f"Indexed {display_name(path)} in {time.time() - started:.1f} s",
                           state="complete", expanded=False)
-    return store[key]
+    index = store[key]
+    # Indexed while Ollama was still starting (e.g. a fresh Codespace)? Build semantic search once it is up.
+    if (rag.EMBED_MODEL and index.vectors is None and index.ready.is_set()
+            and not getattr(index, "retried", False) and ollama_models()):
+        index.retried = True
+        index.ready.clear()
+        index.embedded = 0
+        threading.Thread(target=index.build_vectors, daemon=True).start()
+    return index
 
 
 def split_answer(text):
