@@ -516,8 +516,11 @@ with tab_doc:
         stat(c1, f"{len(pages):,}", "Pages with text")
         stat(c2, f"{len(index.chunks):,}", "Chunks")
         stat(c3, f"{sum(len(t.split()) for t in texts):,}", "Words")
-        ready = 100 if index.vectors is not None else 100 * index.embedded // max(len(index.chunks), 1)
-        stat(c4, f"{ready}%", "Semantic index")
+        if not LLM_ONLINE and index.vectors is None:
+            stat(c4, "Off", "Semantic index (cloud demo)")
+        else:
+            ready = 100 if index.vectors is not None else 100 * index.embedded // max(len(index.chunks), 1)
+            stat(c4, f"{ready}%", "Semantic index")
 
         st.markdown("##### 🔦 Find in document")
         term = st.text_input("Find", placeholder="Type a word or phrase, e.g. dividend, attention, governance",

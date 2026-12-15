@@ -11,6 +11,10 @@ DocLens is a small, complete retrieval-augmented generation (RAG) app. It runs o
 | **Try the full AI answers** in your browser | [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/kiransharma2016/rag-in-action?quickstart=1) | Your own cloud computer with Ollama, Llama 3.2 and the full pipeline: written answers with quoted evidence and checked citations. Steps below. |
 | **Play with the code** | `git clone https://github.com/kiransharma2016/rag-in-action.git` | Run it on your own computer (steps below), or edit it in a Codespace. |
 
+![DocLens demo: pick a PDF, ask, check the sources and the cited page, search the document](docs/doclens-demo.gif)
+
+*The demo above is the free Streamlit Cloud version (best-matching sentences). With Ollama (Codespaces or your own computer) DocLens writes a full answer:*
+
 ![DocLens answering a question with a page citation](docs/ask.jpg)
 
 ---
