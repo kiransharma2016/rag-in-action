@@ -69,4 +69,4 @@ Text was extracted with `pypdf` (the same library the app uses), and every expec
 
 ## Automated run (added)
 
-`python rag-test\run_eval.py` runs all 16 questions through `rag_engine.py` and saves `results\results-<model>.json`. A question passes when the reply contains every `must_contain` term. Matching ignores case and treats "&" as "and". An optional `accept` field in `questions.json` lists equivalent phrasings that also pass, for example "does not set" for "not prescribe". Latest result: llama3.2 15/16 (93.8%). See the main `README.md`.
+`python rag-test\run_eval.py` runs all 16 questions through `rag_engine.py` and saves `results\results-<model>.json`. A question passes when the reply contains every `must_contain` term. Matching ignores case and treats "&" as "and". An optional `accept` field in `questions.json` lists equivalent phrasings that also pass, for example "does not set" for "not prescribe". Latest result (December 2026, NIST set): llama3.2 15/16 (93.8%); Q1.3 failed because retrieval returned the section introduction but not the three subsections that list the approaches. See the main `README.md`.

@@ -107,7 +107,7 @@ Your browser opens at http://localhost:8501. Any chat model you have pulled in O
 python rag-test/run_eval.py     # put the PDFs in the repository folder first (see rag-test/README.md)
 ```
 
-Result with `llama3.2` + `nomic-embed-text`: **15/16 (93.8%)**. A naive baseline scored 9/16. Details: `rag-test/README.md` and `rag-test/results/`.
+Result with `llama3.2` + `nomic-embed-text`: **15/16 (93.8%)**. The one miss (Q1.3) is a multi-hop retrieval gap: the answer is a list spread over three subsections, and the retrieved excerpts held only its introduction. Details: `rag-test/README.md` and `rag-test/results/`.
 
 ## Project layout
 

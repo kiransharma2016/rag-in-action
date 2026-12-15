@@ -533,7 +533,7 @@ with tab_doc:
             stat(c4, f"{ready}%", "Semantic index")
 
         st.markdown("##### 🔦 Find in document")
-        term = st.text_input("Find", placeholder="Type a word or phrase, e.g. dividend, attention, governance",
+        term = st.text_input("Find", placeholder="Type a word or phrase, e.g. policy engine, risk, governance",
                              label_visibility="collapsed")
         if term.strip():
             pattern = re.compile(re.escape(term.strip()), re.I)
@@ -628,5 +628,5 @@ digraph G {
 - **Private**: documents never leave the machine running the app.
 - **No per-question cost**: free open-source models, no API keys or licences.
 - **Checkable**: every answer shows quoted evidence and the page it came from, one click away.
-- **Measured**: `rag-test/run_eval.py` scores the pipeline on 16 questions over 4 very different PDFs.
+- **Measured**: `rag-test/run_eval.py` scores the pipeline on 16 checked questions over 4 public-domain NIST PDFs (15/16 with Llama 3.2).
 """)
