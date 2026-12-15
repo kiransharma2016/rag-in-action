@@ -3,17 +3,10 @@
 **Ask questions about your PDFs and get answers with quoted evidence and page citations.**
 DocLens is a small, complete retrieval-augmented generation (RAG) app. It runs on free open-source models, so there are no API keys and no per-question cost, and your documents stay on the machine that runs it.
 
-## Three ways to use it
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/kiransharma2016/rag-in-action?quickstart=1)
 
-| You want to… | Go here | What you get |
-|---|---|---|
-| **Just see it** (nothing to install) | **[rag-in-action-doclens.streamlit.app](https://rag-in-action-doclens.streamlit.app)** | Free hosting. If it has not been used for a while, click **Yes, get this app back up** and wait a minute. Upload a PDF or pick a sample and ask. This free server has no AI model, so it shows the **best-matching sentences with their pages** (instant, retrieval only). |
-| **Try the full AI answers** in your browser | [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/kiransharma2016/rag-in-action?quickstart=1) | Your own cloud computer with Ollama, Llama 3.2 and the full pipeline: written answers with quoted evidence and checked citations. Steps below. |
-| **Play with the code** | `git clone https://github.com/kiransharma2016/rag-in-action.git` | Run it on your own computer (steps below), or edit it in a Codespace. |
-
-![DocLens demo: pick a PDF, ask, check the sources and the cited page, search the document](docs/doclens-demo.gif)
-
-*The demo above is the free Streamlit Cloud version (best-matching sentences). With Ollama (Codespaces or your own computer) DocLens writes a full answer:*
+**Live demo:** LIVE_URL
+(The demo server has no GPU, so an answer can take up to 1–2 minutes. Please ask one question at a time.)
 
 ![DocLens answering a question with a page citation](docs/ask.jpg)
 
@@ -46,7 +39,7 @@ A **Codespace** is a computer in the cloud that GitHub starts for you. It opens 
 
 1. **Sign in** to [github.com](https://github.com) (create a free account if you don't have one).
 2. Click the **Open in GitHub Codespaces** badge above, or on this page click the green **Code** button → **Codespaces** tab → **Create codespace on main**.
-3. **Wait 5–8 minutes the first time.** A browser editor (VS Code) opens and the setup installs Python packages, Ollama, the two open-source models and two sample PDFs. You can watch the progress in the terminal at the bottom.
+3. **Wait 5–8 minutes the first time.** A browser editor (VS Code) opens and the setup installs Python packages, Ollama, the two open-source models and four sample PDFs. You can watch the progress in the terminal at the bottom.
 4. If VS Code asks *"Do you trust the authors of the files in this folder?"*, click **Yes, I trust the authors**.
 5. When setup finishes, open the **Ports** tab (next to *Terminal*). On the row for port **8501** (*DocLens web app*), click the **globe icon** (🌐 Open in Browser). DocLens opens in a new tab.
 6. **If you see "502 Bad Gateway"** or nothing loads, the app is not running yet. In the terminal, type `bash .devcontainer/start.sh`, press Enter, wait for *"DocLens running on port 8501"*, then refresh the page.
@@ -56,9 +49,11 @@ A **Codespace** is a computer in the cloud that GitHub starts for you. It opens 
 ## Ask your first question, step by step
 
 1. **Get a PDF.** Use one of your own (a report, a manual, a policy, a research paper), or download a sample:
-   [Attention Is All You Need](https://arxiv.org/pdf/1706.03762v7) ·
-   [Berkshire Hathaway 2024 letter](https://www.berkshirehathaway.com/letters/2024ltr.pdf) ·
-   [NIST AI Risk Management Framework](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf).
+   [Zero Trust Architecture](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf) ·
+   [Cybersecurity Framework 2.0](https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf) ·
+   [AI Risk Management Framework](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf) ·
+   [SP 800-53 security controls](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53r5.pdf).
+   All four samples are NIST publications (US government works, public domain).
    The PDF needs real text: scanned images need OCR first.
 2. **Upload it.** In the left sidebar under **1 · Add documents**, click **Upload** (or drag the file onto the box). You can add several.
    *Shortcut:* in a Codespace the samples are already there. Pick one marked 🧪 under **2 · Choose one**.
@@ -106,13 +101,13 @@ Your browser opens at http://localhost:8501. Any chat model you have pulled in O
 
 ## Evaluation
 
-`rag-test/` holds 16 checked questions over 4 PDFs: a research paper, a shareholder letter, a NIST standard and the 3,523-page Amazon EKS User Guide. The questions cover fact, multi-part, multi-hop, needle-in-a-haystack, conflicting-value and negative types.
+`rag-test/` holds 16 checked questions over 4 public-domain NIST PDFs: Zero Trust Architecture (59 pages), Cybersecurity Framework 2.0 (32 pages), the AI Risk Management Framework (48 pages) and the 492-page SP 800-53 control catalogue. The questions cover fact, multi-part, multi-hop, needle-in-a-haystack and negative types.
 
 ```bash
 python rag-test/run_eval.py     # put the PDFs in the repository folder first (see rag-test/README.md)
 ```
 
-Result with `llama3.2` + `nomic-embed-text`: **15/16 (93.8%)**. The first version of the pipeline scored 9/16 (56%) on the same set. Details: `rag-test/README.md` and `rag-test/results/`.
+Result with `llama3.2` + `nomic-embed-text`: **15/16 (93.8%)**. A naive baseline scored 9/16. Details: `rag-test/README.md` and `rag-test/results/`.
 
 ## Project layout
 

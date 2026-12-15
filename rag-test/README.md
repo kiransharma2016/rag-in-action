@@ -2,14 +2,18 @@
 
 A small, checked question set for testing a retrieval-augmented generation (RAG) pipeline on four very different PDFs.
 
-## The documents (in the repository folder)
+## The documents
+
+All four are US government (NIST) publications, so they are public domain and free to reuse. They are not stored in this repository: the app and the Codespace download them from nvlpubs.nist.gov.
 
 | File | What it is | Size | Why it's a good test |
 |---|---|---|---|
-| `1706.03762v7.pdf` | *Attention Is All You Need* (Vaswani et al., 2017) | 15 pages, ~6k words | Dense technical text, equations, tables; contains one internal contradiction |
-| `2024ltr.pdf` | Berkshire Hathaway 2024 shareholder letter | ~15 pages, ~9k words | Narrative prose; facts buried in stories; numbers in tables |
-| `NIST.AI.100-1.pdf` | NIST AI Risk Management Framework 1.0 (Jan 2023) | 48 pages, ~16k words | Structured standard; lists, figures, front matter; printed page ≠ PDF page |
-| `eks-ug.pdf` | Amazon EKS User Guide (2026) | 3,523 pages, ~800k words | Huge corpus; repeated boilerplate; finding the "needle" is hard |
+| [`NIST.SP.800-207.pdf`](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf) | Zero Trust Architecture (SP 800-207, Aug 2020) | 59 pages | Technical prose; defined components and approaches spread over several sections |
+| [`NIST.CSWP.29.pdf`](https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf) | Cybersecurity Framework 2.0 (CSWP 29, Feb 2024) | 32 pages | Short framework; lists, figures and a glossary that repeat the same terms |
+| [`NIST.AI.100-1.pdf`](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf) | AI Risk Management Framework 1.0 (AI 100-1, Jan 2023) | 48 pages | Structured standard; lists, figures, front matter; printed page ≠ PDF page |
+| [`NIST.SP.800-53r5.pdf`](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53r5.pdf) | Security and Privacy Controls (SP 800-53 Rev. 5) | 492 pages | Large catalogue of near-identical control entries; finding the "needle" is hard |
+
+To run the test, put the four PDFs in the repository root (`.devcontainer/setup.sh` shows the download commands).
 
 ## Files in this folder
 
@@ -28,9 +32,8 @@ Each document has 4 questions, mixing these types:
 | **fact** | Can retrieval find one chunk with one fact? |
 | **multi-part** | Can the answer combine several facts from nearby text? |
 | **multi-hop** | Does retrieval bring back chunks from two or more pages/sections? |
-| **needle** | One small fact in a large document (EKS especially) |
-| **conflict** | The document states two different values (Q1.4: 41.8 vs 41.0 BLEU). Does the answer notice? |
-| **negative** | Can the system say what the document does *not* do (Q3.3: NIST does not prescribe risk tolerance)? |
+| **needle** | One small fact in a large document (SP 800-53 especially) |
+| **negative** | Can the system say what the document does *not* do (Q1.4, Q2.3, Q3.3)? |
 
 ## How to run a test
 
@@ -55,15 +58,14 @@ def score(answer, q):
 
 ## Things to watch for
 
-- **Page numbers.** `pages` are PDF page numbers (what a viewer shows). The NIST and EKS documents print different numbers on the page. For EKS, printed page = PDF page − 35.
-- **Q1.4 (conflict).** The abstract and Table 2 say 41.8; section 6.1 says 41.0. Report 41.8 and flag the 41.0 for full marks.
-- **Q4.x (EKS).** Large and repetitive; the same sentence appears in several places. Any of the listed pages counts as a correct source.
-- **Q2.2 (multi-hop).** The company names are on p. 10, the numbers on p. 11. A chunk size that splits these tests whether top-k retrieval brings back both.
-- **Living documents.** The EKS guide changes often. Answers match the 2026 edition used here; newer downloads may differ.
+- **Page numbers.** `pages` are PDF page numbers (what a viewer shows). SP 800-207 prints page = PDF page − 9; AI 100-1 and SP 800-53 also print different numbers.
+- **Q2.1 (six Functions).** The names appear many times (glossary, figures, tables). A good answer lists all six and says Govern is at the center.
+- **Q4.3 and Q4.4 (needles).** SP 800-53 has hundreds of controls written in the same pattern ("Control: … Discussion: …"). Retrieval must find the one control asked about.
+- **Q1.3 (multi-hop).** The three approaches are in three subsections over pages 20–22.
 
 ## How the answers were checked
 
-Text was extracted with `pdftotext -layout`, and every expected answer was matched to the exact sentence on the page listed. No answer comes from memory.
+Text was extracted with `pypdf` (the same library the app uses), and every expected answer was matched to the exact sentence on the page listed. No answer comes from memory.
 
 ## Automated run (added)
 

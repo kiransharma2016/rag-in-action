@@ -1,77 +1,77 @@
 # RAG test questions: 4 PDFs × 4 questions
 
-Every answer below was checked against the text of the PDF. Page numbers are **PDF page numbers** (what a PDF viewer shows). Where the printed page number differs, it is given as "printed p. N".
+All four documents are US government (NIST) publications, which are public domain. Every answer below was checked against the text of the PDF. Page numbers are **PDF page numbers** (what a PDF viewer shows). Where the printed page number differs, it is given as "printed p. N".
 
 Question types:
 - **Fact**: one fact from one chunk
 - **Multi-part**: several facts that sit close together
 - **Multi-hop**: facts from two or more sections or pages
-- **Conflict**: the document itself states two different values; a good answer notices
+- **Needle**: one small fact in a very large document
 - **Negative**: tests whether the system says what the document does *not* do
 
 ---
 
-## 1. Attention Is All You Need: `1706.03762v7.pdf` (Vaswani et al., 2017)
+## 1. Zero Trust Architecture: `NIST.SP.800-207.pdf` (NIST SP 800-207, August 2020, 59 pages)
 
 ### Q1.1 (Fact)
-**How many identical layers are in the Transformer's encoder and decoder stacks, and what output dimension do all sub-layers produce?**
+**What two logical components make up the policy decision point (PDP) in a zero trust architecture, and which one makes the access decision?**
 
-**Expected answer:** Both the encoder and the decoder have N = 6 identical layers. All sub-layers and the embedding layers produce outputs of dimension d_model = 512. The decoder adds a third sub-layer that performs multi-head attention over the encoder output.
-**Source:** p. 3, section 3.1 "Encoder and Decoder Stacks"
-**Must contain:** `6`, `512`
+**Expected answer:** The policy engine (PE) and the policy administrator (PA). The policy engine makes and logs the decision to grant, deny or revoke access; the policy administrator executes it by setting up or shutting down the communication path through the policy enforcement point.
+**Source:** p. 18 (printed p. 9), section 3
+**Must contain:** `policy engine`, `policy administrator`
 
 ### Q1.2 (Multi-part)
-**How many attention heads does the base model use, and what are the per-head key/value dimensions and the feed-forward inner dimension?**
+**How many basic tenets of zero trust does SP 800-207 list, and what does it say about trusting a device because of its network location?**
 
-**Expected answer:** h = 8 heads; d_k = d_v = d_model / h = 64; the feed-forward inner layer has d_ff = 2048.
-**Source:** p. 5, sections 3.2.2 (multi-head attention) and 3.3 (feed-forward networks)
-**Must contain:** `8`, `64`, `2048`
+**Expected answer:** Seven tenets. Tenet 2: all communication is secured regardless of network location; network location alone does not imply trust, and requests from inside the enterprise network must meet the same security requirements as any other.
+**Source:** p. 15–16 (printed p. 6–7), section 2.1
+**Must contain:** `seven` (or 7), `network location`
 
 ### Q1.3 (Multi-hop)
-**What hardware were the models trained on, and how long did the base and big models train?**
+**What approaches to building a zero trust architecture does SP 800-207 describe?**
 
-**Expected answer:** One machine with 8 NVIDIA P100 GPUs. Base models: 100,000 steps or 12 hours (about 0.4 s per step). Big models: 300,000 steps (3.5 days, about 1.0 s per step).
-**Source:** p. 7, section 5.2 "Hardware and Schedule" (the 3.5 days also appears on p. 1 and p. 8)
-**Must contain:** `8`, `P100`, `12 hours`, `3.5 days`
+**Expected answer:** ZTA using enhanced identity governance; ZTA using micro-segmentation; ZTA using network infrastructure and software defined perimeters.
+**Source:** p. 20–22 (printed p. 11–13), sections 3.1.1–3.1.3
+**Must contain:** `identity governance`, `micro-segmentation`, `software defined perimeter`
 
-### Q1.4 (Conflict)
-**What BLEU score did the big Transformer achieve on WMT 2014 English-to-French?**
+### Q1.4 (Negative)
+**Is zero trust a single architecture that can be put in place by replacing technology all at once?**
 
-**Expected answer:** The paper gives two numbers. The abstract (p. 1) and Table 2 (p. 8) say **41.8**, but the text of section 6.1 (p. 8) says **41.0**. A good answer reports 41.8 and points out that section 6.1 says 41.0.
-**Source:** p. 1 (abstract), p. 8 (Table 2 and section 6.1)
-**Must contain:** `41.8` (bonus if it also mentions `41.0`)
+**Expected answer:** No. Zero trust is not a single architecture but a set of guiding principles for workflow, system design and operations. Moving to it is a journey that cannot be done with a wholesale replacement of technology; most enterprises will operate in a hybrid zero trust/perimeter-based mode.
+**Source:** p. 10 (printed p. 1), section 1
+**Must contain:** `guiding principles`
 
 ---
 
-## 2. Berkshire Hathaway 2024 shareholder letter: `2024ltr.pdf`
+## 2. Cybersecurity Framework 2.0: `NIST.CSWP.29.pdf` (NIST CSWP 29, February 26, 2024, 32 pages)
 
 ### Q2.1 (Fact)
-**How much did Berkshire pay the IRS in 2024, and what share of all US corporate tax payments was that?**
+**What are the six Functions of the NIST Cybersecurity Framework 2.0, and which one is at the center of the wheel?**
 
-**Expected answer:** Four payments totalling $26.8 billion, about 5% of what all of corporate America paid. Berkshire also paid income taxes to foreign governments and to 44 states.
-**Source:** p. 5
-**Must contain:** `26.8 billion`, `5%`
+**Expected answer:** Govern, Identify, Protect, Detect, Respond and Recover. Govern is at the center of the wheel because it informs how an organization implements the other five Functions.
+**Source:** p. 8–9, section 2 and Fig. 2
+**Must contain:** all six Function names
 
-### Q2.2 (Multi-hop)
-**Which five Japanese companies does Berkshire invest in, when did it first buy, and how does the expected 2025 dividend income compare with the interest cost of its yen debt?**
+### Q2.2 (Multi-part)
+**What are the CSF Tiers, in order from 1 to 4?**
 
-**Expected answer:** ITOCHU, Marubeni, Mitsubishi, Mitsui and Sumitomo. First purchases were in July 2019. Expected 2025 dividend income is about $812 million, against about $135 million of interest on the yen-denominated debt.
-**Source:** p. 10 (company names), p. 11 (July 2019, $812M, $135M)
-**Must contain:** all five names, `July 2019`, `812`, `135`
+**Expected answer:** Partial (Tier 1), Risk Informed (Tier 2), Repeatable (Tier 3) and Adaptive (Tier 4).
+**Source:** p. 12, section 3
+**Must contain:** `partial`, `risk informed`, `repeatable`, `adaptive`
 
-### Q2.3 (Fact, narrative)
-**What pay did Pete Liegl ask for when Berkshire bought Forest River, and when did Buffett first hear of the company?**
+### Q2.3 (Negative)
+**Does the CSF tell organizations exactly how to achieve its outcomes?**
 
-**Expected answer:** $100,000 a year in salary, plus an annual bonus of 10% of any earnings above what the company was then earning. Buffett first heard of Forest River on June 21, 2005, in a letter from an intermediary.
-**Source:** p. 2, section "Pete Liegl – One of a Kind"
-**Must contain:** `100,000`, `10%`, `June 21, 2005`
+**Expected answer:** No. The CSF does not prescribe how outcomes should be achieved. It links to online resources that give guidance on practices and controls.
+**Source:** p. 2, abstract
+**Must contain:** "not prescribe" (or an equivalent)
 
-### Q2.4 (Fact, needle)
-**How many cash dividends has Berkshire paid since 1965, and when and how much?**
+### Q2.4 (Fact)
+**When was CSF 2.0 published?**
 
-**Expected answer:** Only one, on January 3, 1967: $101,755 in total, or 10¢ per A share.
-**Source:** p. 6
-**Must contain:** `one`, `January 3, 1967`, `101,755`
+**Expected answer:** February 26, 2024.
+**Source:** p. 1, title page
+**Must contain:** `February 26, 2024`
 
 ---
 
@@ -107,34 +107,34 @@ Question types:
 
 ---
 
-## 4. Amazon EKS User Guide: `eks-ug.pdf` (3,523 pages, 2026 edition)
+---
 
-Printed page = PDF page − 35.
+## 4. Security and Privacy Controls: `NIST.SP.800-53r5.pdf` (NIST SP 800-53 Rev. 5, 492 pages)
 
-### Q4.1 (Multi-hop)
-**How long does a Kubernetes minor version get standard and extended support on Amazon EKS, and what happens when extended support ends?**
+### Q4.1 (Fact)
+**How many control families does SP 800-53 Rev. 5 have, and how is each family identified?**
 
-**Expected answer:** 14 months of standard support from release on EKS, then 12 months of extended support (26 months in total). Extended support costs extra per cluster hour and is enabled by default. If the cluster has not been upgraded when extended support ends, it is upgraded automatically to the oldest version still in extended support.
-**Source:** p. 3351 (printed p. 3316), "Understand the Kubernetes version lifecycle on EKS"; p. 3366 (printed p. 3331)
-**Must contain:** `14 months`, `12 months`, auto-upgrade
+**Expected answer:** 20 families. A unique two-character identifier marks each family (for example PS for Personnel Security).
+**Source:** p. 35 (printed p. 8), section 2.2 and Table 1
+**Must contain:** `20`, `two-character`
 
-### Q4.2 (Multi-part, needle)
-**What is the maximum lifetime of an EKS Auto Mode node, and what is the largest `expireAfter` value you can set in a NodePool?**
+### Q4.2 (Multi-part)
+**Which three control families address federal requirements that emerged after FIPS 200?**
 
-**Expected answer:** 21 days. In a NodePool, `expireAfter` + `terminationGracePeriod` can't exceed 21 days, and `expireAfter` can't be set to `Never`. With the default 24-hour termination grace period, the largest `expireAfter` is **480h**.
-**Source:** p. 113 (printed p. 78); p. 221 (printed p. 186)
-**Must contain:** `21 days`, `480h`
+**Expected answer:** Program Management (PM), PII Processing and Transparency (PT), and Supply Chain Risk Management (SR). The other 17 families align with the FIPS 200 minimum security requirements.
+**Source:** p. 35 (printed p. 8), footnote 25
+**Must contain:** `program management`, `PII processing`, `supply chain` (or PM, PT, SR)
 
-### Q4.3 (Fact)
-**Is the `aws-auth` ConfigMap still the recommended way to give IAM principals access to an EKS cluster?**
+### Q4.3 (Needle)
+**Under control AC-7, what must a system do when the maximum number of unsuccessful logon attempts is exceeded?**
 
-**Expected answer:** No. The `aws-auth` ConfigMap is deprecated. The recommended method is **access entries**.
-**Source:** p. 1363 (printed p. 1328)
-**Must contain:** "deprecated", "access entries"
+**Expected answer:** Automatically lock the account or node for an organization-defined time period, or lock it until an administrator releases it, delay the next logon prompt, notify the system administrator, or take another organization-defined action.
+**Source:** p. 66, control AC-7
+**Must contain:** `lock`
 
-### Q4.4 (Multi-part)
-**Is the EKS cluster API server endpoint public or private by default, and how is access secured?**
+### Q4.4 (Needle)
+**Which control requires an insider threat program, and what team must the program include?**
 
-**Expected answer:** Public to the internet by default. Access is secured by a combination of AWS IAM and native Kubernetes RBAC. You can enable the private endpoint (so nodes and IAM principals reach the cluster from inside the VPC) and then disable the public endpoint if you want.
-**Source:** p. 1233–1234 (printed p. 1198–1199), "Cluster endpoint access"; p. 1147 (printed p. 1112)
-**Must contain:** "public" by default, IAM, RBAC
+**Expected answer:** PM-12 Insider Threat Program. It must include a cross-discipline insider threat incident handling team.
+**Source:** p. 236, control PM-12
+**Must contain:** `PM-12`, `incident handling team`

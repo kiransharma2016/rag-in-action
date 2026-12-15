@@ -115,9 +115,11 @@ def ollama_models():
 
 
 SAMPLE_URLS = {
-    "1706.03762v7.pdf": "https://arxiv.org/pdf/1706.03762v7",
-    "2024ltr.pdf": "https://www.berkshirehathaway.com/letters/2024ltr.pdf",
+    # US government (NIST) publications: public domain, free to reuse.
+    "NIST.SP.800-207.pdf": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf",
+    "NIST.CSWP.29.pdf": "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf",
     "NIST.AI.100-1.pdf": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+    "NIST.SP.800-53r5.pdf": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53r5.pdf",
 }
 SAMPLE_DIR = rag.CACHE_DIR / "samples"
 
