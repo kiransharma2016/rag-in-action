@@ -3,10 +3,13 @@
 **Ask questions about your PDFs and get answers with quoted evidence and page citations.**
 DocLens is a small, complete retrieval-augmented generation (RAG) app. It runs on free open-source models, so there are no API keys and no per-question cost, and your documents stay on the machine that runs it.
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/kiransharma2016/rag-in-action?quickstart=1)
+## Three ways to use it
 
-**Live demo:** https://animated-space-orbit-9jw454q6g9wf7prq-8501.app.github.dev
-GitHub first shows a page that says *You are about to access a development port*: click **Continue**. The demo server has no GPU, so an answer can take up to 1–2 minutes; please ask one question at a time. The demo runs in a Codespace that sleeps when idle: if the link shows **404**, it is asleep. Start your own copy with the button above instead.
+| You want to… | Go here | What you get |
+|---|---|---|
+| **Just see it** (nothing to install) | **[rag-in-action-doclens.streamlit.app](https://rag-in-action-doclens.streamlit.app)** | Free hosting. If it has not been used for a while, click **Yes, get this app back up** and wait a minute. Upload a PDF or pick a sample and ask. This free server has no AI model, so it shows the **best-matching sentences with their pages** (instant, retrieval only). |
+| **Try the full AI answers** in your browser | [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/kiransharma2016/rag-in-action?quickstart=1) | Your own cloud computer with Ollama, Llama 3.2 and the full pipeline: written answers with quoted evidence and checked citations. Steps below. |
+| **Play with the code** | `git clone https://github.com/kiransharma2016/rag-in-action.git` | Run it on your own computer (steps below), or edit it in a Codespace. |
 
 ![DocLens answering a question with a page citation](docs/ask.jpg)
 

@@ -440,13 +440,13 @@ with tab_ask:
         if ON_CPU_SERVER:
             st.warning("⏳ This demo server has no GPU: an answer can take 1–2 minutes. Ask one question at a time.")
     else:
-        mode = index.search_mode()
+        mode = index.search_mode() if LLM_ONLINE else "keyword search"
         st.markdown(f"<span class='pill'>📘 {html.escape(display_name(pdf_path))}</span>"
                     f"<span class='pill violet'>🧠 {html.escape(rag.MODEL if LLM_ONLINE else 'cloud demo: no LLM')}</span>"
                     f"<span class='pill'>🔎 {html.escape(mode)}</span>"
                     f"<span class='pill violet'>📄 {len({p for p, _ in index.chunks}):,} pages</span>",
                     unsafe_allow_html=True)
-        if not index.ready.is_set():
+        if LLM_ONLINE and not index.ready.is_set():
             col, btn = st.columns([6, 1])
             col.progress(index.embedded / max(len(index.chunks), 1),
                          text="Preparing semantic search… keyword search already works")
