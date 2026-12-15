@@ -95,12 +95,19 @@ def index_store():
     return {}  # path -> rag.PdfIndex, shared across reruns and browser sessions
 
 
+QUESTIONS_FILE = HERE / "rag-test" / "questions.json"
+
+
 @st.cache_data
-def sample_questions():
+def load_questions(mtime):  # mtime in the cache key: an updated questions.json is read again
     try:
-        return json.loads((HERE / "rag-test" / "questions.json").read_text(encoding="utf-8"))
+        return json.loads(QUESTIONS_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
+
+
+def sample_questions():
+    return load_questions(QUESTIONS_FILE.stat().st_mtime if QUESTIONS_FILE.exists() else 0)
 
 
 @st.cache_data(ttl=30)
@@ -125,13 +132,14 @@ SAMPLE_DIR = rag.CACHE_DIR / "samples"
 
 
 @st.cache_resource(show_spinner="Downloading sample PDFs…")
-def download_samples():
+def download_samples(names):  # the names in the cache key: a changed sample list downloads again
     # Used when the app runs without the sample PDFs next to it (for example on Streamlit Cloud).
     from urllib.request import Request, urlopen
     SAMPLE_DIR.mkdir(parents=True, exist_ok=True)
-    for name, url in SAMPLE_URLS.items():
+    for name in names:
+        url = SAMPLE_URLS.get(name)
         target = SAMPLE_DIR / name
-        if target.exists():
+        if url is None or target.exists():
             continue
         try:
             request = Request(url, headers={"User-Agent": "Mozilla/5.0 (DocLens sample download)"})
@@ -148,7 +156,7 @@ def sample_pdfs():
     names = sorted({q["doc"] for q in sample_questions()})
     found = [p for n in names for p in (HERE / n, HERE / "rag-test" / n) if p.exists()]
     if not found:
-        download_samples()
+        download_samples(tuple(names))
         found = [SAMPLE_DIR / n for n in names if (SAMPLE_DIR / n).exists()]
     return found
 
