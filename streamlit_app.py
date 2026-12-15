@@ -114,9 +114,41 @@ def ollama_models():
     return sorted(n for n in names if "embed" not in n)
 
 
+SAMPLE_URLS = {
+    "1706.03762v7.pdf": "https://arxiv.org/pdf/1706.03762v7",
+    "2024ltr.pdf": "https://www.berkshirehathaway.com/letters/2024ltr.pdf",
+    "NIST.AI.100-1.pdf": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+}
+SAMPLE_DIR = rag.CACHE_DIR / "samples"
+
+
+@st.cache_resource(show_spinner="Downloading sample PDFs…")
+def download_samples():
+    # Used when the app runs without the sample PDFs next to it (for example on Streamlit Cloud).
+    from urllib.request import Request, urlopen
+    SAMPLE_DIR.mkdir(parents=True, exist_ok=True)
+    for name, url in SAMPLE_URLS.items():
+        target = SAMPLE_DIR / name
+        if target.exists():
+            continue
+        try:
+            request = Request(url, headers={"User-Agent": "Mozilla/5.0 (DocLens sample download)"})
+            with urlopen(request, timeout=30) as response:
+                data = response.read()
+            if data[:4] == b"%PDF":
+                target.write_bytes(data)
+        except Exception:  # noqa: BLE001  A missing sample only hides it from the list.
+            pass
+    return True
+
+
 def sample_pdfs():
     names = sorted({q["doc"] for q in sample_questions()})
-    return [p for n in names for p in (HERE / n, HERE / "rag-test" / n) if p.exists()]
+    found = [p for n in names for p in (HERE / n, HERE / "rag-test" / n) if p.exists()]
+    if not found:
+        download_samples()
+        found = [SAMPLE_DIR / n for n in names if (SAMPLE_DIR / n).exists()]
+    return found
 
 
 def save_upload(upload):
@@ -194,6 +226,52 @@ def page_text(path, page):
     return pages[n - 1] if 0 < n <= len(pages) else ""
 
 
+STOP = set("""a an and are as at be by did do does for from has have how in is it its of on or that the
+this to was were what when where which who why with about into than then there these those they their
+much many long often give tell list explain describe say says document pdf""".split())
+
+
+def has_term(term, words):
+    # Exact word, or the same stem: "pay" matches "payments", "trained" matches "train".
+    return term in words or (len(term) >= 3 and any(
+        w.startswith(term) or (len(w) >= 4 and term.startswith(w)) for w in words))
+
+
+def extractive_answer(index, question, limit=4):
+    """Answer without a language model: the retrieved sentences that best match the question.
+
+    A multi-part question ("..., and when ...?") is split so each part finds its own sentence."""
+    vocab, idf = index.vectorizer.vocabulary_, index.vectorizer.idf_
+    hits = index.retrieve(question)
+    sentences, seen = [], set()
+    for rank, (page, text) in enumerate(hits):
+        for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"(])", re.sub(r"\s+", " ", text)):
+            sentence = sentence.strip()
+            key = sentence.lower()[:80]
+            if 30 <= len(sentence) <= 600 and key not in seen:
+                seen.add(key)
+                sentences.append((rank, page, sentence, set(re.findall(r"[a-z0-9]+", sentence.lower()))))
+    parts = [part for part in re.split(r"[?;]|,?\s+and\s+(?=(?:what|when|which|who|how|where|why)\b)|,\s+(?=(?:what|when|which|who|how|where|why)\b)",
+                                       question, flags=re.I) if part.strip()]
+    chosen = {}
+    for part in parts or [question]:
+        terms = {w for w in re.findall(r"[a-z0-9]+", part.lower()) if w not in STOP and len(w) > 1}
+        if not terms:
+            continue
+        # A question word the document never uses gets the highest weight: if it is missing, the answer is too.
+        weight = {t: float(idf[vocab[t]]) if t in vocab else 2 * float(idf.max()) for t in terms}
+        total = sum(weight.values())
+        scored = []
+        for rank, page, sentence, words in sentences:
+            matched = sum(weight[t] for t in terms if has_term(t, words))
+            if matched / total >= 0.4:  # enough of this part's important words must appear
+                scored.append((matched / total / (1 + 0.1 * rank), page, sentence))
+        for score, page, sentence in sorted(scored, key=lambda item: -item[0])[:2]:
+            chosen[sentence] = max(score, chosen.get(sentence, (0,))[0]), page
+    best = sorted(((score, page, sentence) for sentence, (score, page) in chosen.items()), key=lambda i: -i[0])
+    return best[:limit], hits
+
+
 def stat(col, value, label):
     col.markdown(f"<div class='card stat'><div class='v'>{value}</div><div class='l'>{label}</div></div>",
                  unsafe_allow_html=True)
@@ -204,8 +282,12 @@ def render_reply(msg, path, show_sources, key):
     if msg.get("error"):
         st.error(msg["content"])
         return
-    badge = ("<span class='pill badge-no'>⚠ Not found in this document</span>" if msg.get("no_answer")
-             else "<span class='pill badge-ok'>✓ Grounded in the document</span>")
+    if msg.get("no_answer"):
+        badge = "<span class='pill badge-no'>⚠ Not found in this document</span>"
+    elif msg.get("mode") == "extractive":
+        badge = "<span class='pill violet'>🔎 Best-matching sentences (no AI model on this server)</span>"
+    else:
+        badge = "<span class='pill badge-ok'>✓ Grounded in the document</span>"
     pills = "".join(f"<span class='pill'>p. {p}</span>" for p in msg.get("pages", []))
     st.markdown(badge + pills, unsafe_allow_html=True)
 
@@ -232,7 +314,7 @@ def render_reply(msg, path, show_sources, key):
     left, right = st.columns([3, 1])
     with left:
         if msg.get("pages") and path:
-            with st.popover("📖 Open cited pages", use_container_width=False):
+            with st.popover("📖 Open cited pages"):
                 tabs = st.tabs([f"Page {p}" for p in msg["pages"]])
                 for tab, p in zip(tabs, msg["pages"]):
                     with tab:
@@ -271,6 +353,7 @@ def as_json(messages, doc):
 
 
 # ================================================================ state
+LLM_ONLINE = bool(ollama_models())
 st.session_state.setdefault("chats", {})     # document path -> list of messages
 st.session_state.setdefault("uploads", {})   # upload hash -> saved path
 
@@ -301,7 +384,10 @@ with st.sidebar:
         rag.MODEL = st.selectbox("Model", models, index=models.index(rag.MODEL) if rag.MODEL in models else 0)
         st.caption(f"🟢 Ollama online · embeddings: {rag.EMBED_MODEL or 'off'}")
     else:
-        st.caption("🔴 Ollama offline. Start it with `ollama serve`.")
+        st.info("☁️ **Cloud demo mode.** No AI model runs on this server, so DocLens shows the "
+                "best-matching sentences with their pages. For full AI answers, open it in "
+                "[GitHub Codespaces](https://codespaces.new/kiransharma2016/rag-in-action?quickstart=1) "
+                "or run it locally with Ollama.")
     rag.TOP_K = st.slider("Excerpts per question", 2, 12, DEFAULT_TOP_K,
                           help="More excerpts give the model more context, but answers take longer.")
     show_sources = st.toggle("Show retrieved sources", value=True)
@@ -356,7 +442,7 @@ with tab_ask:
     else:
         mode = index.search_mode()
         st.markdown(f"<span class='pill'>📘 {html.escape(display_name(pdf_path))}</span>"
-                    f"<span class='pill violet'>🧠 {html.escape(rag.MODEL)}</span>"
+                    f"<span class='pill violet'>🧠 {html.escape(rag.MODEL if LLM_ONLINE else 'cloud demo: no LLM')}</span>"
                     f"<span class='pill'>🔎 {html.escape(mode)}</span>"
                     f"<span class='pill violet'>📄 {len({p for p, _ in index.chunks}):,} pages</span>",
                     unsafe_allow_html=True)
@@ -370,7 +456,7 @@ with tab_ask:
             st.markdown("**Suggested questions**")
             cols = st.columns(2)
             for n, q in enumerate(doc_qs[:4]):
-                if cols[n % 2].button(q["question"], key=f"q{q['id']}", icon="✨", use_container_width=True):
+                if cols[n % 2].button(q["question"], key=f"q{q['id']}", icon="✨", width="stretch"):
                     st.session_state.pending = q["question"]
                     st.rerun()
         elif not messages:
@@ -387,22 +473,33 @@ with tab_ask:
     if question:
         with st.chat_message("assistant", avatar="🔍"):
             wait = " (about 1–2 minutes on this server)" if ON_CPU_SERVER else ""
-            with st.spinner(f"Searching {rag.TOP_K} excerpts and asking {rag.MODEL}{wait}…"):
+            action = f"asking {rag.MODEL}{wait}" if LLM_ONLINE else "ranking sentences"
+            with st.spinner(f"Searching {rag.TOP_K} excerpts and {action}…"):
                 started = time.time()
-                reply = {"role": "assistant", "model": rag.MODEL, "top_k": rag.TOP_K}
+                reply = {"role": "assistant", "model": rag.MODEL if LLM_ONLINE else "none (extractive)",
+                         "top_k": rag.TOP_K}
                 try:
-                    text = index.answer(question)
-                    answer, evidence, cited = split_answer(text)
-                    reply.update(content=answer, evidence=evidence, pages=cited,
-                                 no_answer=rag.is_no_answer(text) or not cited)
-                    try:
-                        reply["excerpts"] = index.retrieve(question)
-                    except Exception:  # noqa: BLE001
-                        pass
+                    if not LLM_ONLINE:
+                        best, hits = extractive_answer(index, question)
+                        pages = sorted({str(p) for _, p, _ in best}, key=int)
+                        reply.update(
+                            mode="extractive", excerpts=hits, pages=pages, no_answer=not best,
+                            evidence="\n".join(f"{sentence} [PDF p. {p}]" for _, p, sentence in best),
+                            content="\n".join(f"- {sentence.replace('$', chr(92) + '$')} *(p. {p})*"
+                                              for _, p, sentence in best))
+                    else:
+                        text = index.answer(question)
+                        answer, evidence, cited = split_answer(text)
+                        reply.update(content=answer, evidence=evidence, pages=cited,
+                                     no_answer=rag.is_no_answer(text) or not cited)
+                        try:
+                            reply["excerpts"] = index.retrieve(question)
+                        except Exception:  # noqa: BLE001
+                            pass
                 except Exception as error:  # noqa: BLE001
                     reply.update(content=str(error), error=True)
                 reply["seconds"] = round(time.time() - started, 1)
-                reply["meta"] = (f"⏱ {reply['seconds']} s · {rag.MODEL} · top-{rag.TOP_K} · "
+                reply["meta"] = (f"⏱ {reply['seconds']} s · {reply['model']} · top-{rag.TOP_K} · "
                                  f"{index.search_mode()}")
             messages.append(reply)
             render_reply(reply, pdf_path, show_sources,
@@ -474,21 +571,21 @@ with tab_stats:
                 data = [{"page": f"p. {p}", "citations": n} for p, n in cited.most_common(10)]
                 st.altair_chart(alt.Chart(alt.Data(values=data)).mark_bar(color="#14b8a6", cornerRadius=4).encode(
                     x=alt.X("citations:Q", title="Citations", axis=alt.Axis(tickMinStep=1)),
-                    y=alt.Y("page:N", sort="-x", title=None)).properties(height=220), use_container_width=True)
+                    y=alt.Y("page:N", sort="-x", title=None)).properties(height=220), width="stretch")
             with right:
                 st.markdown("##### Answer time per question")
                 data = [{"question": f"Q{n}", "seconds": t, "order": n} for n, t in enumerate(times, start=1)]
                 st.altair_chart(alt.Chart(alt.Data(values=data)).mark_bar(color="#a78bfa", cornerRadius=4).encode(
                     x=alt.X("question:N", sort=alt.EncodingSortField("order"), title=None),
-                    y=alt.Y("seconds:Q", title="Seconds")).properties(height=220), use_container_width=True)
+                    y=alt.Y("seconds:Q", title="Seconds")).properties(height=220), width="stretch")
         else:
             st.caption("Charts of cited pages and answer times appear after two or more questions.")
         doc = display_name(doc_key)
         e1, e2, _ = st.columns([1, 1, 2])
         e1.download_button("⬇ Markdown", as_markdown(messages, doc), mime="text/markdown",
-                           file_name=f"doclens-{datetime.now():%Y%m%d-%H%M}.md", use_container_width=True)
+                           file_name=f"doclens-{datetime.now():%Y%m%d-%H%M}.md", width="stretch")
         e2.download_button("⬇ JSON", as_json(messages, doc), mime="application/json",
-                           file_name=f"doclens-{datetime.now():%Y%m%d-%H%M}.json", use_container_width=True)
+                           file_name=f"doclens-{datetime.now():%Y%m%d-%H%M}.json", width="stretch")
 
 # ================================================================ about
 with tab_about:
