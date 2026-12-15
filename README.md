@@ -5,7 +5,7 @@ DocLens is a small, complete retrieval-augmented generation (RAG) app. It runs o
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/kiransharma2016/rag-in-action?quickstart=1)
 
-**Live demo:** LIVE_URL
+**Live demo:** https://animated-space-orbit-9jw454q6g9wf7prq-8501.app.github.dev
 (The demo server has no GPU, so an answer can take up to 1–2 minutes. Please ask one question at a time.)
 
 ![DocLens answering a question with a page citation](docs/ask.jpg)
